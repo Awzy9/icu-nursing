@@ -3,7 +3,16 @@
   "framework": "nextjs",
   "installCommand": "npm ci",
   "buildCommand": "npm run build",
-  "regions": ["bom1"],
+  "regions": [
+    "bom1"
+  ],
   "ignoreCommand": "bash scripts/vercel-ignore.sh",
-  "github": { "silent": true }
+  "github": {
+    "silent": true
+  },
+  "git": {
+    "deploymentEnabled": {
+      "main": false
+    }
+  }
 }

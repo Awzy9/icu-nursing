@@ -1,0 +1,21 @@
+name: Keep Supabase project awake
+# Supabase pauses an inactive project, which takes the website's sign-in and the apps' account features down.
+# A daily request (auth health + one small database read) counts as activity.
+# Only the PUBLIC project URL and publishable key are used; no secret is needed.
+on:
+  schedule:
+    - cron: "17 5 * * *"
+  workflow_dispatch:
+permissions: {}
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      SUPABASE_URL: https://dvmevjomyaqrojsiffnf.supabase.co
+      SUPABASE_PUBLISHABLE_KEY: sb_publishable_TymaR91woXzxTYb89xaIug_7k-_sMj4
+    steps:
+      - name: Auth service health
+        run: curl --fail --silent --show-error --max-time 30 --retry 3 --retry-delay 15 --retry-all-errors "$SUPABASE_URL/auth/v1/health" -H "apikey: $SUPABASE_PUBLISHABLE_KEY" -o /dev/null
+      - name: Database read (a table anonymous visitors may read)
+        run: curl --fail --silent --show-error --max-time 30 --retry 3 --retry-delay 15 --retry-all-errors "$SUPABASE_URL/rest/v1/public_domains?select=*&limit=1" -H "apikey: $SUPABASE_PUBLISHABLE_KEY" -o /dev/null
