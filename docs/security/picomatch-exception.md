@@ -1,4 +1,8 @@
-# Temporary production audit exception: picomatch
+# Temporary production audit exception: picomatch (RESOLVED 2026-12-05)
+
+**Resolved:** the exception expired on 2026-12-01 and CI failed as designed. On 2026-12-05 `npm audit --omit=dev` reports 0 vulnerabilities, so `scripts/audit-production.mjs` was removed and CI runs `npm audit --omit=dev --audit-level=high` again, per the Exit criterion below. The installed `picomatch` is still 4.0.7, so the advisory feed, not a package bump, is what changed; re-check the advisory if the audit starts flagging it again.
+
+(Original record follows.)
 
 - Advisory: GHSA-fc5q-39xc-vjpf / CVE-2026-112366 (high, ReDoS from repeated extglob patterns)
 - Expires: **2026-12-01**. The CI audit must fail after this date unless the vulnerability is resolved and this exception is removed.
