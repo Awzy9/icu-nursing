@@ -16,6 +16,10 @@ jobs:
       SUPABASE_PUBLISHABLE_KEY: sb_publishable_TymaR91woXzxTYb89xaIug_7k-_sMj4
     steps:
       - name: Auth service health
-        run: curl --fail --silent --show-error --max-time 30 --retry 3 --retry-delay 15 --retry-all-errors "$SUPABASE_URL/auth/v1/health" -H "apikey: $SUPABASE_PUBLISHABLE_KEY" -o /dev/null
+        run: |
+          curl --fail --silent --show-error --max-time 30 --retry 3 --retry-delay 15 --retry-all-errors \
+            "$SUPABASE_URL/auth/v1/health" -H "apikey: $SUPABASE_PUBLISHABLE_KEY" -o /dev/null
       - name: Database read (a table anonymous visitors may read)
-        run: curl --fail --silent --show-error --max-time 30 --retry 3 --retry-delay 15 --retry-all-errors "$SUPABASE_URL/rest/v1/public_domains?select=*&limit=1" -H "apikey: $SUPABASE_PUBLISHABLE_KEY" -o /dev/null
+        run: |
+          curl --fail --silent --show-error --max-time 30 --retry 3 --retry-delay 15 --retry-all-errors \
+            "$SUPABASE_URL/rest/v1/public_domains?select=*&limit=1" -H "apikey: $SUPABASE_PUBLISHABLE_KEY" -o /dev/null
