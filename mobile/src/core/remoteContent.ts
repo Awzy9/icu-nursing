@@ -1,7 +1,7 @@
 // Fetches and caches the real, published website content from the content API
 // (src/app/api/content/*), replacing the old hardcoded-synthetic content module. Every response
-// is validated with the shared @icu/schemas definitions, mirroring the discipline already used
-// for the Supabase RPCs in src/api/rpc.ts. Falls back to the last cached copy when offline; if
+// is validated with the shared @icu/schemas definitions (strict parsing, so a drifted payload is
+// rejected rather than half-rendered). Falls back to the last cached copy when offline; if
 // there is no cache either, callers get an explicit "offline, nothing cached yet" result rather
 // than silently showing stale or placeholder data.
 //

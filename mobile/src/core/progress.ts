@@ -1,8 +1,7 @@
 // Local learning state (bookmarks, visited lessons, ticked checklist steps, finished cases,
 // practice results, resumable quiz/scenario sessions). Pure functions plus a tiny storage
-// interface. This is the guest (offline, on-device) copy; when signed in, the same events are
-// additionally sent to the account-sync RPCs in ../api/rpc.ts, mirroring the web app's own
-// dual guest/account model (src/components/working/progress.tsx).
+// interface. Everything is stored on the device: the app has no accounts and nothing is synced.
+// (pendingFlags / pendingReplay remain in the stored shape only so older installs still load.)
 import { z } from "zod";
 import { scenarioDecisionHistorySchema } from "@icu/schemas/working-progress";
 import { nextBox } from "./leitner";

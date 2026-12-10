@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { emptyProgress, loadProgress, saveProgress, scopedProgressStore } from "../../mobile/src/core/progress";
@@ -6,8 +6,8 @@ import { emptyProgress, loadProgress, saveProgress, scopedProgressStore } from "
 const root = path.resolve(__dirname, "../..");
 const source = (file: string) => readFileSync(path.join(root, file), "utf8");
 
-describe("native account discovery, build configuration and privacy", () => {
-  it("exposes every primary tab including Account and provides a prominent Home account entry", () => {
+describe("settings tab and device-only profile", () => {
+  it("exposes every primary tab, with Settings in place of an account, and no sign-in anywhere", () => {
     const tab = source("mobile/app/(tabs)/_layout.tsx");
     for (const name of ["home", "library", "practice", "tools", "visuals", "account"]) {
       expect(tab).toContain(`<Tabs.Screen name="${name}"`);
@@ -15,43 +15,28 @@ describe("native account discovery, build configuration and privacy", () => {
     }
     expect(tab).toContain("accessibilityRole=\"tab\"");
     expect(tab).toContain("VisibleTabBar");
-    expect(source("mobile/app/(tabs)/home.tsx")).toContain('href="/(tabs)/account"');
-    expect(source("mobile/app/(tabs)/account.tsx")).toContain('href="/signup"');
-    expect(source("mobile/app/(tabs)/account.tsx")).toContain('href="/signin"');
+    for (const gone of ["signin", "signup", "reset-password", "delete-account", "account-required", "auth/callback"]) {
+      expect(existsSync(path.join(root, "mobile/app", `${gone}.tsx`)), gone).toBe(false);
+      expect(source("mobile/app/_layout.tsx")).not.toContain(`name="${gone}"`);
+    }
+    expect(existsSync(path.join(root, "mobile/src/auth"))).toBe(false);
+    expect(existsSync(path.join(root, "mobile/src/api"))).toBe(false);
   });
 
-  it("inlines explicit public Expo variables and provides them for both EAS build profiles", () => {
-    const provider = source("mobile/src/auth/provider.tsx");
-    expect(provider).toContain("process.env.EXPO_PUBLIC_SUPABASE_URL");
-    expect(provider).toContain("process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY");
-    expect(provider).not.toContain("readAuthConfig(process.env as");
+  it("ships no Supabase client, secure-store session storage or WebView, and no Supabase settings in the build profiles", () => {
+    const pkg = JSON.parse(source("mobile/package.json")).dependencies as Record<string, string>;
+    for (const dep of ["@supabase/supabase-js", "expo-secure-store", "react-native-webview", "react-native-url-polyfill"]) expect(pkg[dep], dep).toBeUndefined();
+    const app = JSON.parse(source("mobile/app.json")).expo;
+    expect(JSON.stringify(app.plugins)).not.toContain("expo-secure-store");
     const eas = JSON.parse(source("mobile/eas.json")).build;
     for (const name of ["preview", "production"]) {
       const env = eas[name].env as Record<string, string>;
-      expect(env.EXPO_PUBLIC_SUPABASE_URL).toMatch(/^https:\/\/[a-z]+\.supabase\.co$/);
-      expect(env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY).toMatch(/^sb_publishable_[A-Za-z0-9_-]+$/);
+      expect(Object.keys(env).some((k) => /SUPABASE/i.test(k)), name).toBe(false);
       expect(env.EXPO_PUBLIC_SITE_URL).toBe("https://icu-nursing.vercel.app");
-      expect(Object.keys(env).some((k) => /SECRET|SERVICE_ROLE/i.test(k))).toBe(false);
     }
   });
 
-  it("has native registration, recovery and callback routes registered in the root stack", () => {
-    const routes = source("mobile/app/_layout.tsx");
-    for (const route of ["signup", "signin", "auth/callback", "reset-password"]) {
-      expect(routes).toContain(`<Stack.Screen name="${route}"`);
-    }
-    expect(source("mobile/app/signup.tsx")).toContain("manager.signUp");
-    expect(source("mobile/app/signup.tsx")).toContain("CaptchaView");
-    expect(source("mobile/app/signup.tsx")).toContain("confirmationRequired");
-    expect(source("mobile/app/reset-password.tsx")).toContain("manager.updatePassword");
-    expect(source("mobile/app/auth/callback.tsx")).toContain("recoveryReady");
-    expect(source("mobile/app/signin.tsx")).toContain("${AUTH_SCHEME}://auth/callback?type=recovery");
-    expect(source("mobile/app/signup.tsx")).toContain("${AUTH_SCHEME}://auth/callback");
-    expect(source("mobile/src/auth/provider.tsx")).toContain("parseAuthCallback(url, config!.siteOrigin, AUTH_SCHEME)");
-    expect(source("mobile/src/hooks/useRemoteContent.ts")).toContain("EXPO_PUBLIC_SITE_URL: process.env.EXPO_PUBLIC_SITE_URL");
-  });
-
-  it("does not leak one account's device-side learning history to guests or another account", async () => {
+  it("keeps progress in the guest-scoped device store existing installs already use, and scoped stores stay isolated", async () => {
     const storage = new Map<string, string>();
     const base = {
       get: async (k: string) => storage.get(k) ?? null,
@@ -70,11 +55,9 @@ describe("native account discovery, build configuration and privacy", () => {
     expect((await loadProgress(a)).completed).toEqual([]);
     expect((await loadProgress(b)).completed).toEqual(["SK-01"]);
     expect((await loadProgress(b)).viewed).toEqual([]);
-    expect(source("mobile/src/state/app.tsx")).toContain("loadedScope === scopeId");
-    expect(source("mobile/src/state/app.tsx")).toContain("activeScopeRef.current !== scopeId");
-    expect(source("mobile/src/hooks/useProgressSync.ts")).toContain("if (!cancelled && active()) {");
-    expect(source("mobile/src/hooks/useProgressSync.ts")).toContain("return () => { cancelled = true;");
-    expect(source("mobile/src/hooks/useProgressSync.ts")).toContain("clearInterval(timer); app.remove();");
-    expect(source("mobile/app/_layout.tsx")).toContain('accountId={userId}');
+    expect(source("mobile/src/state/app.tsx")).toContain("scopedProgressStore(store, null)");
+    expect(source("mobile/src/state/app.tsx")).not.toContain("accountId");
+    expect(source("mobile/src/hooks/useProgressSync.ts")).not.toMatch(/rpc|supabase|useAuth/i);
+    expect(source("mobile/app/_layout.tsx")).toContain("<AppProvider><Shell /></AppProvider>");
   });
 });
