@@ -40,8 +40,7 @@ describe("mobile source", () => {
     for (const f of source) {
       const t = readFileSync(f, "utf8");
       expect(t, f).not.toMatch(/content\/drafts|draft-index|draft-history/i);
-      // The only place that may name the service-role key is the validator that REFUSES it.
-      if (!f.endsWith(path.join("auth", "config.ts"))) expect(t, f).not.toMatch(/service[_-]?role|SERVICE_ROLE/i);
+      expect(t, f).not.toMatch(/service[_-]?role|SERVICE_ROLE/i);
       expect(t, f).not.toMatch(/WebView.*uri:\s*["'`]https?:\/\/(?!localhost)/); // never a website wrapper
     }
   });
@@ -50,9 +49,9 @@ describe("mobile source", () => {
     const importers = appFiles.filter((f) => /from\s+["'][.\/]*core\/content["']/.test(readFileSync(f, "utf8")));
     expect(importers.map((f) => path.relative(root, f))).toEqual([]);
   });
-  it("is not a WebView wrapper of the website: the app has native screens; a WebView exists only for the CAPTCHA bridge", () => {
+  it("is not a WebView wrapper of the website: the app has native screens and uses no WebView at all", () => {
     const users = source.filter((f) => /react-native-webview/.test(readFileSync(f, "utf8"))).map((f) => path.relative(root, f));
-    expect(users.every((f) => f.endsWith(path.join("auth", "CaptchaView.tsx")))).toBe(true);
+    expect(users).toEqual([]);
     expect(readdirSync(path.join(root, "mobile/app")).length).toBeGreaterThan(5);
   });
   it("keeps the Android package identifier, iOS bundle identifier, scheme and display name in sync after the Nursing Mastery rebrand", () => {

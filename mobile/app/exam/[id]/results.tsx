@@ -4,25 +4,23 @@ import { View } from "react-native";
 import { computeExamResult, tenthsToPercentString } from "../../../src/core/exam";
 import { ROUTE_FOR_TYPE } from "../../../src/core/search";
 import { useCatalogList, useExamQuestions } from "../../../src/hooks/useRemoteContent";
-import { useAuth } from "../../../src/auth/provider";
+import { loadExam, type LocalExam } from "../../../src/core/examStore";
 import { useApp } from "../../../src/state/app";
 import { Button, Callout, Card, H1, H2, NavCard, P, RemoteGate, Screen } from "../../../src/ui/components";
-import type { ExamRow } from "@icu/schemas/working-exam";
 
-type ExamLoad = { status: "loading" } | { status: "error"; message: string } | { status: "ready"; exam: ExamRow };
+type ExamLoad = { status: "loading" } | { status: "error"; message: string } | { status: "ready"; exam: LocalExam };
 
 export default function ExamResults() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { t } = useApp();
-  const { rpc } = useAuth();
   const router = useRouter();
   const [load, setLoad] = useState<ExamLoad>({ status: "loading" });
   const catalog = useCatalogList();
 
   useEffect(() => {
-    if (!rpc || !id) { setLoad({ status: "error", message: t("exam.startError") }); return; }
+    if (!id) { setLoad({ status: "error", message: t("exam.startError") }); return; }
     let live = true;
-    rpc.loadWorkingExam(id).then((row) => {
+    loadExam(id).then((row) => {
       if (!live) return;
       if (!row) { setLoad({ status: "error", message: t("common.notFound") }); return; }
       if (!row.submitted_at) { router.replace(`/exam/${id}`); return; }
@@ -30,7 +28,7 @@ export default function ExamResults() {
     }).catch(() => live && setLoad({ status: "error", message: t("exam.startError") }));
     return () => { live = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [id, rpc]);
+  }, [id]);
 
   const exam = load.status === "ready" ? load.exam : undefined;
   const questions = useExamQuestions(exam?.question_ids ?? []);

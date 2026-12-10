@@ -23,9 +23,10 @@ interface Ctx {
 const AppContext = createContext<Ctx | null>(null);
 export const useApp = (): Ctx => { const c = useContext(AppContext); if (!c) throw new Error("useApp outside AppProvider"); return c; };
 
-export function AppProvider({ children, accountId = null }: { children: React.ReactNode; accountId?: string | null }) {
-  const progressStore = useMemo(() => scopedProgressStore(store, accountId), [accountId]);
-  const scopeId = accountId ?? "guest";
+export function AppProvider({ children }: { children: React.ReactNode }) {
+  // One on-device profile: there are no accounts, so progress is always the guest-scoped store (the key existing installs already use).
+  const progressStore = useMemo(() => scopedProgressStore(store, null), []);
+  const scopeId = "guest";
   const [loadedScope, setLoadedScope] = useState<string | null>(null);
   const [loadedStore, setLoadedStore] = useState<KeyValueStore | null>(null);
   const durability = useRef(createProgressDurability()).current;

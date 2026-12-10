@@ -14,8 +14,6 @@
       },
       "channel": "preview",
       "env": {
-        "EXPO_PUBLIC_SUPABASE_URL": "https://dvmevjomyaqrojsiffnf.supabase.co",
-        "EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY": "sb_publishable_TymaR91woXzxTYb89xaIug_7k-_sMj4",
         "EXPO_PUBLIC_SITE_URL": "https://icu-nursing.vercel.app"
       }
     },
@@ -27,8 +25,6 @@
       "ios": {},
       "channel": "production",
       "env": {
-        "EXPO_PUBLIC_SUPABASE_URL": "https://dvmevjomyaqrojsiffnf.supabase.co",
-        "EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY": "sb_publishable_TymaR91woXzxTYb89xaIug_7k-_sMj4",
         "EXPO_PUBLIC_SITE_URL": "https://icu-nursing.vercel.app"
       }
     },

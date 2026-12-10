@@ -3,18 +3,16 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { Pressable, Text, View } from "react-native";
 import { formatClock, remainingSeconds, type ExamQuestion } from "../../../src/core/exam";
 import { useExamQuestions } from "../../../src/hooks/useRemoteContent";
-import { useAuth } from "../../../src/auth/provider";
+import { answerExam, loadExam, submitExam, type LocalExam } from "../../../src/core/examStore";
 import { useApp } from "../../../src/state/app";
 import { Button, Callout, Card, P, RemoteGate, Screen } from "../../../src/ui/components";
 import { radius, space, type } from "../../../src/ui/theme";
-import type { ExamRow } from "@icu/schemas/working-exam";
 
-type ExamLoad = { status: "loading" } | { status: "error"; message: string } | { status: "ready"; exam: ExamRow };
+type ExamLoad = { status: "loading" } | { status: "error"; message: string } | { status: "ready"; exam: LocalExam };
 
 export default function ExamRunner() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { t, palette } = useApp();
-  const { rpc } = useAuth();
   const router = useRouter();
   const [load, setLoad] = useState<ExamLoad>({ status: "loading" });
   const [answers, setAnswers] = useState<Record<string, number>>({});
@@ -26,9 +24,9 @@ export default function ExamRunner() {
   const finishing = useRef(false);
 
   useEffect(() => {
-    if (!rpc || !id) { setLoad({ status: "error", message: t("exam.startError") }); return; }
+    if (!id) { setLoad({ status: "error", message: t("exam.startError") }); return; }
     let live = true;
-    rpc.loadWorkingExam(id).then((row) => {
+    loadExam(id).then((row) => {
       if (!live) return;
       if (!row) { setLoad({ status: "error", message: t("common.notFound") }); return; }
       if (row.submitted_at) { router.replace(`/exam/${id}/results`); return; }
@@ -37,18 +35,18 @@ export default function ExamRunner() {
     }).catch(() => live && setLoad({ status: "error", message: t("exam.startError") }));
     return () => { live = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [id, rpc]);
+  }, [id]);
 
   const exam = load.status === "ready" ? load.exam : undefined;
   const questions = useExamQuestions(exam?.question_ids ?? []);
 
   const finish = useCallback(async () => {
-    if (finishing.current || !exam || !rpc) return;
+    if (finishing.current || !exam) return;
     finishing.current = true;
     setBusy(true);
-    try { await rpc.submitWorkingExam(exam.id); router.replace(`/exam/${exam.id}/results`); }
+    try { await submitExam(exam.id); router.replace(`/exam/${exam.id}/results`); }
     catch { finishing.current = false; setBusy(false); setError(t("exam.submitError")); }
-  }, [exam, rpc, router, t]);
+  }, [exam, router, t]);
 
   const [remaining, setRemaining] = useState(0);
   useEffect(() => {
@@ -78,7 +76,7 @@ export default function ExamRunner() {
           async function choose(choice: number) {
             setAnswers((a) => ({ ...a, [q!.id]: choice }));
             setError(null);
-            try { await rpc!.answerWorkingExam(exam!.id, q!.id, choice); } catch { setError(t("exam.saveError")); }
+            try { await answerExam(exam!.id, q!.id, choice); } catch { setError(t("exam.saveError")); }
           }
           const toggleFlag = () => setFlagged((f) => { const n = new Set(f); if (n.has(q.id)) n.delete(q.id); else n.add(q.id); return n; });
           const goTo = (i: number) => setIndex(Math.min(Math.max(i, 0), list.length - 1));

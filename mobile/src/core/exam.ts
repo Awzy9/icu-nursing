@@ -1,7 +1,7 @@
 // Pure scoring logic for exam mode, mirroring src/lib/working/exam.ts's computeExamResult
 // exactly (same convention: unanswered counts as incorrect). Question selection and the
-// server-anchored timing live elsewhere (core/remoteContent.ts for content, api/rpc.ts for the
-// working_exams row) - this module only scores a finished attempt.
+// attempt storage live elsewhere (core/remoteContent.ts for content, core/localExam.ts for the on-device
+// attempt) - this module only scores a finished attempt.
 import { scoreTenths } from "./engines";
 import type { ExamQuestionShared as ExamQuestion } from "@icu/schemas/working-exam";
 
@@ -41,9 +41,8 @@ export const formatClock = (totalSeconds: number): string => {
   return `${pad(m)}:${pad(s % 60)}`;
 };
 
-// Anchors the countdown to the server clock (startedAt + timeLimitSeconds, skewed by the
-// difference between the device clock and the server's own "now") so a wrong device clock
-// cannot extend the exam - identical reasoning to exam-runner.tsx's deadline/skew calculation.
+// The countdown: startedAt + timeLimitSeconds against "now". Exams are kept on the device, so both come from the
+// device clock (the exam is self-study, not proctored).
 export const remainingSeconds = (startedAt: string, timeLimitSeconds: number, serverNow: string, deviceNow: number): number => {
   const skew = Date.parse(serverNow) - deviceNow;
   const deadline = Date.parse(startedAt) + timeLimitSeconds * 1000;
